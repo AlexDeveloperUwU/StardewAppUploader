@@ -3,5 +3,10 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\svalley.ico</ApplicationIcon>
+    <PublishAot>False</PublishAot>
   </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Assets\svalley.ico" />
+  </ItemGroup>
 </Project>

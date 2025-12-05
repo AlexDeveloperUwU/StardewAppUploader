@@ -30,7 +30,7 @@ namespace StardewUploader.Services
             {
                 NotifyFilter = NotifyFilters.LastWrite,
                 IncludeSubdirectories = true,
-                EnableRaisingEvents = true
+                EnableRaisingEvents = true,
             };
 
             watcher.Changed += OnChanged;
@@ -42,14 +42,17 @@ namespace StardewUploader.Services
         // Handle file change events
         private async void OnChanged(object sender, FileSystemEventArgs e)
         {
-            if ((DateTime.Now - _lastEventTime).TotalSeconds < 2) return;
+            if ((DateTime.Now - _lastEventTime).TotalSeconds < 2)
+                return;
             _lastEventTime = DateTime.Now;
 
-            if (e.Name.EndsWith("_old") || e.Name.EndsWith(".tmp")) return;
+            if (e.Name.EndsWith("_old") || e.Name.EndsWith(".tmp"))
+                return;
 
             var parentDir = Directory.GetParent(e.FullPath);
 
-            if (parentDir == null || parentDir.FullName == _savePath) return;
+            if (parentDir == null || parentDir.FullName == _savePath)
+                return;
 
             Console.WriteLine($"Change detected in: {parentDir.Name}");
 
@@ -61,14 +64,23 @@ namespace StardewUploader.Services
 
                 if (File.Exists(targetFile))
                 {
-                    using var fs = new FileStream(targetFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var fs = new FileStream(
+                        targetFile,
+                        FileMode.Open,
+                        FileAccess.Read,
+                        FileShare.ReadWrite
+                    );
                     using var sr = new StreamReader(fs);
                     var xmlData = await sr.ReadToEndAsync();
 
                     // Send the updated save data to all connected clients
                     if (!string.IsNullOrWhiteSpace(xmlData))
                     {
-                        await _hubContext.Clients.All.SendAsync("ReceiveSave", parentDir.Name, xmlData);
+                        await _hubContext.Clients.All.SendAsync(
+                            "ReceiveSave",
+                            parentDir.Name,
+                            xmlData
+                        );
                         Console.WriteLine($"Sent: {parentDir.Name} ({xmlData.Length} bytes)");
                     }
                 }
