@@ -46,7 +46,7 @@ namespace StardewUploader.Services
                 return;
             _lastEventTime = DateTime.Now;
 
-            if (e.Name.EndsWith("_old") || e.Name.EndsWith(".tmp"))
+            if (string.IsNullOrEmpty(e.Name) || e.Name.EndsWith("_old") || e.Name.EndsWith(".tmp"))
                 return;
 
             var parentDir = Directory.GetParent(e.FullPath);
@@ -73,7 +73,6 @@ namespace StardewUploader.Services
                     using var sr = new StreamReader(fs);
                     var xmlData = await sr.ReadToEndAsync();
 
-                    // Send the updated save data to all connected clients
                     if (!string.IsNullOrWhiteSpace(xmlData))
                     {
                         await _hubContext.Clients.All.SendAsync(

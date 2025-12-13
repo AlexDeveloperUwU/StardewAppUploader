@@ -9,4 +9,9 @@
   <ItemGroup>
     <Content Include="Assets\svalley.ico" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Assets\Uploader.js">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

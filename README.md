@@ -12,7 +12,7 @@ It uses a **.NET 8 Background Service** with `FileSystemWatcher` to monitor chan
 
 ## Requirements
 
-*   [.NET 8 SDK](https://dotnet.microsoft.com/download) (Only required if running from source code).
+*   [.NET 8 SDK](https://dotnet.microsoft.com/download)
 *   Stardew Valley installed.
 *   A modern web browser (Chrome, Firefox, Edge).
 
