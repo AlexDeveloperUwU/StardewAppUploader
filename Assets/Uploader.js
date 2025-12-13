@@ -2,7 +2,7 @@
     if (window.__stardewSyncLoaded) return;
     window.__stardewSyncLoaded = true;
 
-    console.log("[StardewSync] Initializing...");
+    console.log("[StardewUploader] Initializing...");
 
     const initSignalR = () => {
         const connection = new signalR.HubConnectionBuilder()
@@ -11,12 +11,12 @@
             .configureLogging(signalR.LogLevel.None)
             .build();
 
-        connection.onreconnecting(() => console.warn("[StardewSync] Reconnecting..."));
-        connection.onreconnected(() => console.log("[StardewSync] Connected."));
-        connection.onclose(() => console.error("[StardewSync] Disconnected."));
+        connection.onreconnecting(() => console.warn("[StardewUploader] Reconnecting..."));
+        connection.onreconnected(() => console.log("[StardewUploader] Connected."));
+        connection.onclose(() => console.error("[StardewUploader] Disconnected."));
 
         connection.on("ReceiveSave", (fileName, xmlContent) => {
-            console.log(`[StardewSync] Received save file: ${fileName}. Processing upload...`);
+            console.log(`[StardewUploader] Received save file: ${fileName}. Processing upload...`);
 
             setTimeout(() => {
                 try {
@@ -33,20 +33,23 @@
                         const event = new Event('change', { bubbles: true });
                         input.dispatchEvent(event);
 
-                        console.log(`[StardewSync] Successfully injected and submitted file: ${fileName}`);
+                        console.log(`[StardewUploader] Successfully injected and submitted file: ${fileName}`);
                     } else {
-                        console.error("[StardewSync] Fatal Error: File input element not found on page.");
+                        console.error("[StardewUploader] Fatal Error: File input element not found on page.");
                     }
                 } catch (e) {
-                    console.error("[StardewSync] Injection Failed:", e);
+                    console.error("[StardewUploader] Injection Failed:", e);
                 }
             }, 50);
         });
 
         connection.start()
-            .then(() => console.log("[StardewSync] SignalR connection established."))
+            .then(() => {
+                console.log("[StardewUploader] SignalR connection established.");
+                console.log("[StardewUploader] Requesting initial save sync...");
+            })
             .catch(err => {
-                console.error("[StardewSync] Connection Failed:", err);
+                console.error("[StardewUploader] Connection Failed:", err);
             });
     };
 
@@ -54,7 +57,7 @@
         const script = document.createElement('script');
         script.src = "https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js";
         script.onload = initSignalR;
-        script.onerror = () => console.error("[StardewSync] Failed to load SignalR CDN.");
+        script.onerror = () => console.error("[StardewUploader] Failed to load SignalR CDN.");
         document.head.appendChild(script);
     } else {
         initSignalR();

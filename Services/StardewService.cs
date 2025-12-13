@@ -12,17 +12,44 @@ namespace StardewUploader.Services
         public StardewService(IHubContext<StardewHub> hubContext)
         {
             _hubContext = hubContext;
-            // Load the Stardew Valley saves directory from the user's AppData folder
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             _savePath = Path.Combine(appData, "StardewValley", "Saves");
         }
 
-        // Monitor the saves directory for changes
+        public async Task PushLatestSaveToClient(string connectionId)
+        {
+            try
+            {
+                if (!Directory.Exists(_savePath)) return;
+
+                var directoryInfo = new DirectoryInfo(_savePath);
+
+                var latestSaveDir = directoryInfo.GetDirectories()
+                                                 .OrderByDescending(d => d.LastWriteTime)
+                                                 .FirstOrDefault();
+
+                if (latestSaveDir != null)
+                {
+                    var targetFile = Path.Combine(latestSaveDir.FullName, latestSaveDir.Name);
+
+                    Console.WriteLine($"[Service] Initial sync: Sending '{latestSaveDir.Name}' to {connectionId}");
+                    await ReadAndSendFile(targetFile, connectionId);
+                }
+                else
+                {
+                    Console.WriteLine("[Service] No save files found to sync initially.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Service] Error during initial sync: {ex.Message}");
+            }
+        }
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
         {
             if (!Directory.Exists(_savePath))
             {
-                Console.WriteLine($"Directory not found: {_savePath}");
+                Console.WriteLine($"[Service] Directory not found: {_savePath}");
                 return Task.CompletedTask;
             }
 
@@ -35,11 +62,9 @@ namespace StardewUploader.Services
 
             watcher.Changed += OnChanged;
 
-            Console.WriteLine($"Watching for saves at: {_savePath}");
+            Console.WriteLine($"[Service] Watching for saves at: {_savePath}");
             return Task.CompletedTask;
         }
-
-        // Handle file change events
         private async void OnChanged(object sender, FileSystemEventArgs e)
         {
             if ((DateTime.Now - _lastEventTime).TotalSeconds < 2)
@@ -54,39 +79,49 @@ namespace StardewUploader.Services
             if (parentDir == null || parentDir.FullName == _savePath)
                 return;
 
-            Console.WriteLine($"Change detected in: {parentDir.Name}");
+            Console.WriteLine($"[Service] Change detected in: {parentDir.Name}");
 
             await Task.Delay(1500);
 
+            var targetFile = Path.Combine(parentDir.FullName, parentDir.Name);
+
+            await ReadAndSendFile(targetFile, null);
+        }
+
+        private async Task ReadAndSendFile(string filePath, string? targetConnectionId)
+        {
             try
             {
-                var targetFile = Path.Combine(parentDir.FullName, parentDir.Name);
-
-                if (File.Exists(targetFile))
+                if (File.Exists(filePath))
                 {
                     using var fs = new FileStream(
-                        targetFile,
+                        filePath,
                         FileMode.Open,
                         FileAccess.Read,
                         FileShare.ReadWrite
                     );
                     using var sr = new StreamReader(fs);
                     var xmlData = await sr.ReadToEndAsync();
+                    var fileName = Path.GetFileName(filePath);
 
                     if (!string.IsNullOrWhiteSpace(xmlData))
                     {
-                        await _hubContext.Clients.All.SendAsync(
-                            "ReceiveSave",
-                            parentDir.Name,
-                            xmlData
-                        );
-                        Console.WriteLine($"Sent: {parentDir.Name} ({xmlData.Length} bytes)");
+                        if (string.IsNullOrEmpty(targetConnectionId))
+                        {
+                            await _hubContext.Clients.All.SendAsync("ReceiveSave", fileName, xmlData);
+                            Console.WriteLine($"[Service] Broadcast sent: {fileName} ({xmlData.Length} bytes)");
+                        }
+                        else
+                        {
+                            await _hubContext.Clients.Client(targetConnectionId).SendAsync("ReceiveSave", fileName, xmlData);
+                            Console.WriteLine($"[Service] Direct sent: {fileName} ({xmlData.Length} bytes)");
+                        }
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"[Service] Error processing file: {ex.Message}");
             }
         }
     }

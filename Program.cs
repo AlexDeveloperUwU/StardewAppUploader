@@ -5,7 +5,10 @@ using StardewUploader.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddHostedService<StardewService>();
+
+builder.Services.AddSingleton<StardewService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<StardewService>());
+
 builder.Services.AddSignalR();
 builder.Services.AddCors(options =>
 {
